@@ -1,0 +1,13 @@
+{
+	# Unraid's own web UI usually owns 80/443, so Caddy listens on 8443 inside and out.
+	https_port 8443
+	auto_https disable_redirects
+}
+
+{$STOWAWAY_HOST}:8443 {
+	tls {
+		dns cloudflare {env.CF_API_TOKEN}
+	}
+	encode zstd gzip
+	reverse_proxy app:8000
+}
