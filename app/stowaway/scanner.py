@@ -96,15 +96,16 @@ def read_track(path: Path) -> dict:
 
 
 def _album_id(c, info, art_cache, folder):
-    key = f"{info['albumartist'].lower()}|{info['album'].lower()}"
+    # year is part of the key: an artist can release two albums with the same title (e.g. self-titled)
+    key = f"{info['albumartist'].lower()}|{info['album'].lower()}|{info['year'] or ''}"
     row = c.execute("SELECT id, art_path FROM albums WHERE key=?", (key,)).fetchone()
     if folder not in art_cache:
         art_cache[folder] = find_art(Path(folder))
     art = art_cache[folder]
     if row:
         c.execute(
-            "UPDATE albums SET seen=1, art_path=COALESCE(?, art_path), year=COALESCE(year, ?) WHERE id=?",
-            (art, info["year"], row["id"]),
+            "UPDATE albums SET seen=1, art_path=COALESCE(?, art_path) WHERE id=?",
+            (art, row["id"]),
         )
         return row["id"]
     cur = c.execute(

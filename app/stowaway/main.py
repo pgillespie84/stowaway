@@ -2,6 +2,7 @@ import logging
 import re
 import threading
 import time
+from contextlib import asynccontextmanager
 from datetime import datetime
 
 from fastapi import FastAPI, HTTPException
@@ -12,7 +13,22 @@ from pydantic import BaseModel
 from . import config, db, scanner, transcoder
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
-app = FastAPI(title="Stowaway")
+
+
+@asynccontextmanager
+async def lifespan(_app):
+    db.init()
+    if config.BACKGROUND:
+        transcoder.start()
+        threading.Thread(target=_nightly, daemon=True).start()
+        if db.conn().execute("SELECT COUNT(*) FROM tracks").fetchone()[0] == 0:
+            scanner.scan_async()
+        else:  # pick up conversions that were pending when the container stopped
+            transcoder.enqueue([r[0] for r in db.conn().execute(_SELECTED_ALL)])
+    yield
+
+
+app = FastAPI(title="Stowaway", lifespan=lifespan)
 
 
 # ---------- card file names ----------
@@ -53,17 +69,6 @@ def _nightly():
             scanner.scan()
             transcoder.evict()
         time.sleep(300)
-
-
-@app.on_event("startup")
-def startup():
-    db.init()
-    transcoder.start()
-    threading.Thread(target=_nightly, daemon=True).start()
-    if db.conn().execute("SELECT COUNT(*) FROM tracks").fetchone()[0] == 0:
-        scanner.scan_async()
-    else:  # pick up conversions that were pending when the container stopped
-        transcoder.enqueue([r[0] for r in db.conn().execute(_SELECTED_ALL)])
 
 
 _SELECTED_ALL = """SELECT t.id FROM tracks t JOIN sel_albums s ON s.album_id=t.album_id

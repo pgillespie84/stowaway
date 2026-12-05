@@ -80,10 +80,18 @@ export async function run(root, kid, p, onProgress, signal) {
     const r = await fetch(f.url, { signal });
     if (!r.ok) { onProgress(++done, total, `Skipped ${f.dest}`); continue; }
     const [d, name] = await dirFor(root, f.dest, true);
-    const fh = await d.getFileHandle(name, { create: true });
-    const w = await fh.createWritable();
-    await r.body.pipeTo(w);
-    marker.files[f.dest] = Number(r.headers.get('content-length')) || (await fh.getFile()).size;
+    try {
+      const fh = await d.getFileHandle(name, { create: true });
+      await r.body.pipeTo(await fh.createWritable());
+      marker.files[f.dest] = (await fh.getFile()).size;
+    } catch (e) {
+      // broken download or yanked card: don't leave half a song behind
+      try { await d.removeEntry(name); } catch { /* never created */ }
+      delete marker.files[f.dest];
+      if (signal?.aborted) break;
+      onProgress(++done, total, `Skipped ${f.dest} (${e.message})`);
+      continue;
+    }
     onProgress(++done, total, `Copied ${f.dest}`);
     if (done % 10 === 0) await writeMarker(root, marker); // survive a yanked card
   }

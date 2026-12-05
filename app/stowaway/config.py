@@ -6,6 +6,8 @@ DATA_DIR = Path(os.environ.get("STOWAWAY_DATA", "/data"))
 CACHE_DIR = Path(os.environ.get("STOWAWAY_CACHE", str(DATA_DIR / "cache")))
 CACHE_CAP_GB = float(os.environ.get("STOWAWAY_CACHE_CAP_GB", "100"))
 WORKERS = int(os.environ.get("STOWAWAY_WORKERS", "4"))
+# start conversion workers, nightly rescan and first scan on startup (tests turn this off)
+BACKGROUND = os.environ.get("STOWAWAY_BACKGROUND", "1") != "0"
 RESCAN_HOUR = int(os.environ.get("STOWAWAY_RESCAN_HOUR", "3"))  # nightly rescan, local hour
 STATIC_DIR = Path(os.environ.get("STOWAWAY_STATIC", str(Path(__file__).parent / "static")))
 

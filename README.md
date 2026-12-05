@@ -77,3 +77,13 @@ STOWAWAY_MUSIC=/path/to/music STOWAWAY_DATA=./data uvicorn stowaway.main:app --r
 cd web && npm install && npm run dev   # http://localhost:5173 (localhost counts as secure)
 ```
 Needs `ffmpeg` on PATH.
+
+### Tests
+New behaviour and bug fixes start with a failing test.
+
+```sh
+cd app && pip install -r requirements-dev.txt && python -m pytest   # server: real 1-second audio files made with ffmpeg
+cd web && npm test                                                    # card sync, against an in-memory fake SD card
+```
+
+GitHub Actions runs both on every push and pull request. The Docker image is only published when they pass.
