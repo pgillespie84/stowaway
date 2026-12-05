@@ -11,8 +11,8 @@ STATIC_DIR = Path(os.environ.get("STOWAWAY_STATIC", str(Path(__file__).parent / 
 
 # LAME VBR quality: 2 is roughly 190 kbps. Used to estimate sizes before conversion.
 LAME_Q = os.environ.get("STOWAWAY_LAME_Q", "2")
-EST_KBPS = 190
-ART_SIZE = 500
+EST_KBPS = {"0": 245, "1": 225, "2": 190, "3": 175, "4": 165, "5": 130, "6": 115}.get(LAME_Q, 190)
+ART_SIZE = int(os.environ.get("STOWAWAY_ART_SIZE", "500"))
 
 AUDIO_EXTS = {".flac", ".mp3", ".m4a", ".aif", ".aiff", ".wav"}
 ART_NAMES = ["cover", "folder", "front", "album", "albumart"]

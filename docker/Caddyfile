@@ -1,0 +1,13 @@
+{
+	https_port {$HTTPS_PORT}
+	auto_https disable_redirects
+	admin off
+}
+
+{$STOWAWAY_HOST}:{$HTTPS_PORT} {
+	tls {
+		dns cloudflare {env.CF_API_TOKEN}
+	}
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:{$HTTP_PORT}
+}

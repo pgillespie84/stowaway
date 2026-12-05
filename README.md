@@ -31,16 +31,21 @@ Cloudflare dashboard → My Profile → API Tokens → Create Token → "Edit zo
 This only reveals a private address that is unreachable from outside your network. If it doesn't resolve at home afterwards (some routers block private answers, called "DNS rebind protection"), add a host override for `stowaway.example.com` → your server's LAN IP in the router's or Pi-hole's DNS settings instead.
 
 ### 3. Deploy
-Copy this folder to your server, then:
+
+**Unraid (template):** download the template into Unraid's user templates folder, then add the container from it:
 
 ```sh
-cp .env.example .env    # fill in CF_API_TOKEN, STOWAWAY_HOST, MUSIC_PATH
-docker compose up -d --build
+wget -O /boot/config/plugins/dockerMan/templates-user/my-Stowaway.xml \
+  https://raw.githubusercontent.com/pgillespie84/stowaway/main/unraid/stowaway.xml
 ```
 
-On Unraid, the Compose Manager plugin works too: point a new stack at this folder.
+Docker tab → Add Container → Template: *Stowaway*. Set `/music` to your library and fill in `STOWAWAY_HOST` and `CF_API_TOKEN`. Every setting below appears in the template; drop-downs cover the fixed choices, and "Show more settings" reveals the advanced ones.
 
-Open **https://stowaway.example.com:8443** (port 8443 because Unraid's own UI usually owns 443). The first library scan takes a while on a large library. Watch it under *Grown-ups*.
+**Docker Compose:** `cp .env.example .env`, fill it in, then `docker compose up -d`.
+
+The image `ghcr.io/pgillespie84/stowaway` is built by GitHub Actions on every push to `main`.
+
+**HTTPS:** with `STOWAWAY_HOST` and `CF_API_TOKEN` set, the built-in Caddy serves **https://stowaway.example.com:8443** (8443 because Unraid's own UI usually owns 443). Already run SWAG, Nginx Proxy Manager or similar? Leave both empty and proxy to the Web Interface port (8000) instead. The first library scan takes a while on a large library. Watch it under *Grown-ups*.
 
 ### 4. Make profiles
 *Grown-ups* → add each kid with a colour and their SD card size.
@@ -50,12 +55,20 @@ Open **https://stowaway.example.com:8443** (port 8443 because Unraid's own UI us
 2. Songs start converting on the server right away (yellow dot → green in *My card*).
 3. Insert the SD card, click **Put on my card**, and choose the card's drive. Check the add/remove summary and click **Go!**
 
-## Settings (`.env`)
-| Var | Default | |
+## Settings
+| Variable | Default | |
 |---|---|---|
-| `CACHE_CAP_GB` | 100 | MP3 cache size; oldest unselected songs are removed first |
-| `WORKERS` | 4 | parallel conversions |
-| `TZ` | UTC | nightly rescan runs at 3 am local time |
+| `STOWAWAY_HOST` | — | hostname for built-in HTTPS |
+| `CF_API_TOKEN` | — | Cloudflare DNS token for the certificate |
+| `STOWAWAY_LAME_Q` | 2 | MP3 VBR level (0 best … 6 smallest) |
+| `STOWAWAY_ART_SIZE` | 500 | max cover size in px |
+| `STOWAWAY_CACHE_CAP_GB` | 100 | MP3 cache size; oldest unselected songs are removed first |
+| `STOWAWAY_WORKERS` | 4 | parallel conversions |
+| `STOWAWAY_RESCAN_HOUR` | 3 | nightly rescan hour |
+| `TZ` | UTC | timezone |
+| `PUID` / `PGID` / `UMASK` | 99 / 100 / 000 | file ownership in `/config` |
+
+In `.env` for Compose, the `STOWAWAY_` prefix is dropped (for example `LAME_Q`).
 
 ## Developing
 ```sh

@@ -1,23 +1,23 @@
+# Alternative to the Unraid template. Same image, same variables (see .env.example).
 services:
-  app:
+  stowaway:
     build: .
+    image: ghcr.io/pgillespie84/stowaway:latest
     restart: unless-stopped
+    ports:
+      - "${HTTP_PORT_HOST:-8000}:8000"
+      - "${HTTPS_PORT_HOST:-8443}:8443"
     volumes:
       - ${MUSIC_PATH:?set MUSIC_PATH in .env}:/music:ro
-      - ${APPDATA_PATH:-/mnt/user/appdata/stowaway}:/data
+      - ${APPDATA_PATH:-/mnt/user/appdata/stowaway}:/config
     environment:
-      - TZ=${TZ:-UTC}
+      - STOWAWAY_HOST=${STOWAWAY_HOST:-}
+      - CF_API_TOKEN=${CF_API_TOKEN:-}
       - STOWAWAY_CACHE_CAP_GB=${CACHE_CAP_GB:-100}
+      - STOWAWAY_LAME_Q=${LAME_Q:-2}
+      - STOWAWAY_ART_SIZE=${ART_SIZE:-500}
       - STOWAWAY_WORKERS=${WORKERS:-4}
-
-  caddy:
-    build: ./caddy
-    restart: unless-stopped
-    depends_on: [app]
-    ports:
-      - "8443:8443"
-    environment:
-      - STOWAWAY_HOST=${STOWAWAY_HOST:?set STOWAWAY_HOST in .env}
-      - CF_API_TOKEN=${CF_API_TOKEN:?set CF_API_TOKEN in .env}
-    volumes:
-      - ${APPDATA_PATH:-/mnt/user/appdata/stowaway}/caddy:/data
+      - STOWAWAY_RESCAN_HOUR=${RESCAN_HOUR:-3}
+      - TZ=${TZ:-UTC}
+      - PUID=${PUID:-99}
+      - PGID=${PGID:-100}
