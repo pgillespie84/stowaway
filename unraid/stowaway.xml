@@ -12,6 +12,7 @@
   <Category>MediaApp:Music Tools:</Category>
   <WebUI>http://[IP]:[PORT:8000]/</WebUI>
   <TemplateURL>https://raw.githubusercontent.com/pgillespie84/stowaway/main/unraid/stowaway.xml</TemplateURL>
+  <Icon>https://raw.githubusercontent.com/pgillespie84/stowaway/main/unraid/icon.png</Icon>
   <ExtraParams/>
   <PostArgs/>
 

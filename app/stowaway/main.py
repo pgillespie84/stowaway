@@ -282,4 +282,7 @@ if config.STATIC_DIR.exists():
 
     @app.get("/{path:path}")
     def spa(path: str):
+        f = (config.STATIC_DIR / path).resolve()
+        if path and f.is_file() and f.is_relative_to(config.STATIC_DIR.resolve()):
+            return FileResponse(f)  # favicon, icons
         return FileResponse(config.STATIC_DIR / "index.html")

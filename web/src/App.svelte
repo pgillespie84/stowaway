@@ -126,6 +126,7 @@
 
 {#if !kid && view !== 'admin'}
   <main class="pick">
+    <img class="logo" src="/icon-192.png" alt="Stowaway" />
     <h1>Who's listening?</h1>
     <div class="kids">
       {#each kids as k}
