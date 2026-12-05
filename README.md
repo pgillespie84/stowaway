@@ -2,9 +2,9 @@
 
 Kids pick music from a FLAC library on your home server. Stowaway turns it into tidy MP3s with artwork and copies them to a basic MP3 player's SD card, straight from the browser.
 
-- **Server**: a Docker Compose stack (FastAPI app with ffmpeg, plus Caddy for HTTPS), for example on Unraid. The music share is mounted read-only.
-- **Card copy**: Edge or Chrome on any home PC writes to the SD card using the File System Access API, which only works over HTTPS. That's why Caddy is in the stack.
-- **Local only**: nothing is exposed to the internet. Cloudflare is used only to get a real certificate through a DNS challenge.
+- **Server**: one Docker container (FastAPI app with ffmpeg), for example on Unraid. The music share is mounted read-only.
+- **Card copy**: Edge or Chrome writes to the SD card using the File System Access API, which only works over HTTPS.
+- **HTTPS and access come from Tailscale**: the container joins your tailnet and Tailscale Serve gives it a trusted certificate at `https://stowaway.<your-tailnet>.ts.net`. Only devices on your tailnet can reach it, and nothing is exposed to the internet.
 
 ## Card layout
 
@@ -20,34 +20,32 @@ The library expects `Artist/Album (Year)/NN - Title.ext` folders (letter folders
 
 ## One-time setup
 
-You need a domain on Cloudflare. Below, `stowaway.example.com` stands in for the name you pick.
+You need a Tailscale account with **MagicDNS** and **HTTPS certificates** turned on (Tailscale admin console → DNS). Every PC the kids sync from needs Tailscale installed and signed in to your tailnet.
 
-### 1. Cloudflare API token
-Cloudflare dashboard → My Profile → API Tokens → Create Token → "Edit zone DNS" template, limited to your domain. Caddy uses it only to create a temporary TXT record that proves you own the domain.
-
-### 2. Point the name at your server (DNS)
-- In Cloudflare DNS, add an **A record**: name `stowaway`, value **your server's LAN IP** (for example `192.168.x.x`), proxy status **DNS only (grey cloud)**.
-
-This only reveals a private address that is unreachable from outside your network. If it doesn't resolve at home afterwards (some routers block private answers, called "DNS rebind protection"), add a host override for `stowaway.example.com` → your server's LAN IP in the router's or Pi-hole's DNS settings instead.
-
-### 3. Deploy
-
-**Unraid (template):** download the template into Unraid's user templates folder, then add the container from it:
+### 1. Install on Unraid (template, Unraid 7+)
+Download the template into Unraid's user templates folder:
 
 ```sh
-wget -O /boot/config/plugins/dockerMan/templates-user/my-Stowaway.xml \
-  https://raw.githubusercontent.com/pgillespie84/stowaway/main/unraid/stowaway.xml
+wget -O /boot/config/plugins/dockerMan/templates-user/my-Stowaway.xml   https://raw.githubusercontent.com/pgillespie84/stowaway/main/unraid/stowaway.xml
 ```
 
-Docker tab → Add Container → Template: *Stowaway*. Set `/music` to your library and fill in `STOWAWAY_HOST` and `CF_API_TOKEN`. Every setting below appears in the template; drop-downs cover the fixed choices, and "Show more settings" reveals the advanced ones.
+Docker tab → Add Container → Template: *Stowaway*. Set `/music` to your library. Then, in the same form:
 
-**Docker Compose:** `cp .env.example .env`, fill it in, then `docker compose up -d`.
+1. Turn on **Use Tailscale** and set the Tailscale hostname to `stowaway`.
+2. Turn on **Tailscale Serve** for the **Web Interface** port (8000), with HTTPS.
+3. Apply, then follow the sign-in link in the container log to add it to your tailnet.
 
-The image `ghcr.io/pgillespie84/stowaway` is built by GitHub Actions on every push to `main`.
+Every app setting below appears in the template; drop-downs cover the fixed choices, and "Show more settings" reveals the advanced ones.
 
-**HTTPS:** with `STOWAWAY_HOST` and `CF_API_TOKEN` set, the built-in Caddy serves **https://stowaway.example.com:8443** (8443 because Unraid's own UI usually owns 443). Already run SWAG, Nginx Proxy Manager or similar? Leave both empty and proxy to the Web Interface port (8000) instead. The first library scan takes a while on a large library. Watch it under *Grown-ups*.
+### 1 (alternative). Docker Compose
+Create an auth key in the Tailscale admin console (Settings → Keys), then `cp .env.example .env`, fill in `TS_AUTHKEY` and `MUSIC_PATH`, and run `docker compose up -d`. A Tailscale sidecar joins the tailnet as `stowaway` and serves the app over HTTPS ([docker/serve.json](docker/serve.json)). Stowaway shares its network, so it isn't reachable any other way.
 
-### 4. Make profiles
+### 2. Open it
+On a PC with Tailscale, open **https://stowaway.&lt;your-tailnet&gt;.ts.net** in Edge or Chrome. The first library scan takes a while on a large library. Watch it under *Grown-ups*.
+
+The image `ghcr.io/pgillespie84/stowaway` is built by GitHub Actions on every push to `main`, after the tests pass.
+
+### 3. Make profiles
 *Grown-ups* → add each kid with a colour and their SD card size.
 
 ## Using it
@@ -58,8 +56,6 @@ The image `ghcr.io/pgillespie84/stowaway` is built by GitHub Actions on every pu
 ## Settings
 | Variable | Default | |
 |---|---|---|
-| `STOWAWAY_HOST` | — | hostname for built-in HTTPS |
-| `CF_API_TOKEN` | — | Cloudflare DNS token for the certificate |
 | `STOWAWAY_LAME_Q` | 2 | MP3 VBR level (0 best … 6 smallest) |
 | `STOWAWAY_ART_SIZE` | 500 | max cover size in px |
 | `STOWAWAY_CACHE_CAP_GB` | 100 | MP3 cache size; oldest unselected songs are removed first |
@@ -68,7 +64,7 @@ The image `ghcr.io/pgillespie84/stowaway` is built by GitHub Actions on every pu
 | `TZ` | UTC | timezone |
 | `PUID` / `PGID` / `UMASK` | 99 / 100 / 000 | file ownership in `/config` |
 
-In `.env` for Compose, the `STOWAWAY_` prefix is dropped (for example `LAME_Q`).
+In `.env` for Compose, the `STOWAWAY_` prefix is dropped (for example `LAME_Q`), and `TS_AUTHKEY` / `TS_HOSTNAME` configure the Tailscale sidecar.
 
 ## Developing
 ```sh

@@ -8,7 +8,7 @@
   <Shell>sh</Shell>
   <Support>https://github.com/pgillespie84/stowaway/issues</Support>
   <Project>https://github.com/pgillespie84/stowaway</Project>
-  <Overview>Kids pick music from your FLAC library; Stowaway converts it to tidy MP3s with artwork and copies it to a basic MP3 player's SD card from the browser (Edge/Chrome). Card copying needs HTTPS: either fill in HOSTNAME + CF_API_TOKEN for the built-in Caddy, or put your own reverse proxy in front of the Web Interface port.</Overview>
+  <Overview>Kids pick music from your FLAC library; Stowaway converts it to tidy MP3s with artwork and copies it to a basic MP3 player's SD card from the browser (Edge/Chrome). Card copying needs HTTPS, which comes from Tailscale: turn on "Use Tailscale" for this container and enable Tailscale Serve on the Web Interface port, then open https://stowaway.YOUR-TAILNET.ts.net from a PC on your tailnet.</Overview>
   <Category>MediaApp:Music Tools:</Category>
   <WebUI>http://[IP]:[PORT:8000]/</WebUI>
   <TemplateURL>https://raw.githubusercontent.com/pgillespie84/stowaway/main/unraid/stowaway.xml</TemplateURL>
@@ -17,16 +17,11 @@
   <PostArgs/>
 
   <!-- Ports -->
-  <Config Name="Web Interface" Target="8000" Default="8000" Mode="tcp" Description="This is the Web UI port for the application (plain HTTP). Point your own reverse proxy here if you don't use the built-in HTTPS." Type="Port" Display="always" Required="true" Mask="false">8000</Config>
-  <Config Name="HTTPS" Target="8443" Default="8443" Mode="tcp" Description="Built-in HTTPS port, active only when HOSTNAME and CF_API_TOKEN are set. Open https://HOSTNAME:PORT. Card copying requires HTTPS." Type="Port" Display="always" Required="false" Mask="false">8443</Config>
+  <Config Name="Web Interface" Target="8000" Default="8000" Mode="tcp" Description="This is the Web UI port for the application (plain HTTP). Tailscale Serve provides HTTPS in front of it." Type="Port" Display="always" Required="true" Mask="false">8000</Config>
 
   <!-- Paths -->
-  <Config Name="/config" Target="/config" Default="/mnt/user/appdata/stowaway" Mode="rw" Description="This is the container path to your configuration files, e.g. database, MP3 cache, HTTPS certificates, logs etc." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/stowaway</Config>
+  <Config Name="/config" Target="/config" Default="/mnt/user/appdata/stowaway" Mode="rw" Description="This is the container path to your configuration files, e.g. database, MP3 cache, logs etc." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/stowaway</Config>
   <Config Name="/music" Target="/music" Default="/mnt/user/Music" Mode="ro" Description="This is the container path to your music library. Mounted read-only; Stowaway never changes it." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/Music</Config>
-
-  <!-- HTTPS -->
-  <Config Name="STOWAWAY_HOST" Target="STOWAWAY_HOST" Default="" Mode="" Description="Hostname for built-in HTTPS, e.g. stowaway.example.com. Point it at this server's LAN IP in DNS. Leave empty if you use your own reverse proxy." Type="Variable" Display="always" Required="false" Mask="false"></Config>
-  <Config Name="CF_API_TOKEN" Target="CF_API_TOKEN" Default="" Mode="" Description="Cloudflare API token with Zone:DNS:Edit for the hostname's domain. Used only for the certificate DNS challenge." Type="Variable" Display="always" Required="false" Mask="true"></Config>
 
   <!-- Conversion -->
   <Config Name="STOWAWAY_LAME_Q" Target="STOWAWAY_LAME_Q" Default="2|0|1|3|4|5|6" Mode="" Description="MP3 VBR quality: 0 = best (~245 kbps), 2 = ~190 kbps (recommended), 4 = ~165 kbps, 6 = ~115 kbps." Type="Variable" Display="always" Required="false" Mask="false">2</Config>

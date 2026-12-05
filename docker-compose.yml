@@ -1,18 +1,32 @@
-# Alternative to the Unraid template. Same image, same variables (see .env.example).
+# Alternative to the Unraid template: Stowaway plus a Tailscale sidecar that serves it over
+# HTTPS at https://stowaway.<your-tailnet>.ts.net. Fill in .env (see .env.example).
 services:
+  tailscale:
+    image: tailscale/tailscale:latest
+    hostname: ${TS_HOSTNAME:-stowaway}
+    restart: unless-stopped
+    environment:
+      - TS_AUTHKEY=${TS_AUTHKEY:?set TS_AUTHKEY in .env}
+      - TS_STATE_DIR=/var/lib/tailscale
+      - TS_SERVE_CONFIG=/serve.json
+      - TS_USERSPACE=false
+    volumes:
+      - ${APPDATA_PATH:-/mnt/user/appdata/stowaway}/tailscale:/var/lib/tailscale
+      - ./docker/serve.json:/serve.json:ro
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    cap_add: [net_admin]
+
   stowaway:
     build: .
     image: ghcr.io/pgillespie84/stowaway:latest
     restart: unless-stopped
-    ports:
-      - "${HTTP_PORT_HOST:-8000}:8000"
-      - "${HTTPS_PORT_HOST:-8443}:8443"
+    network_mode: service:tailscale   # only reachable through the tailnet
+    depends_on: [tailscale]
     volumes:
       - ${MUSIC_PATH:?set MUSIC_PATH in .env}:/music:ro
       - ${APPDATA_PATH:-/mnt/user/appdata/stowaway}:/config
     environment:
-      - STOWAWAY_HOST=${STOWAWAY_HOST:-}
-      - CF_API_TOKEN=${CF_API_TOKEN:-}
       - STOWAWAY_CACHE_CAP_GB=${CACHE_CAP_GB:-100}
       - STOWAWAY_LAME_Q=${LAME_Q:-2}
       - STOWAWAY_ART_SIZE=${ART_SIZE:-500}
