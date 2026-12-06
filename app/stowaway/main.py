@@ -147,7 +147,7 @@ def album(album_id: int):
 
 @app.get("/api/art/{album_id}")
 def art(album_id: int):
-    p = transcoder.album_art(album_id)
+    p = transcoder.album_art(album_id, config.ART_SIZE or 240)  # app thumbnails even when the card gets none
     if not p:
         raise HTTPException(404)
     return FileResponse(p, media_type="image/jpeg", headers={"Cache-Control": "max-age=86400"})
@@ -222,7 +222,7 @@ def manifest(kid_id: int):
             "size": r["cached_size"] or est, "ready": r["cached_size"] is not None,
             "album_id": r["album_id"], "label": f"{r['albumartist']} – {r['title']}",
         })
-        if r["album_id"] not in albums_seen:
+        if config.ART_SIZE > 0 and r["album_id"] not in albums_seen:
             albums_seen.add(r["album_id"])
             files.append({"dest": f"{d}/folder.jpg", "url": f"/api/art/{r['album_id']}", "art": True,
                           "size": 60_000, "ready": True, "album_id": r["album_id"]})

@@ -61,9 +61,13 @@ def _embedded_art(path: str) -> bytes | None:
     return None
 
 
-def album_art(album_id: int) -> Path | None:
-    """Returns a <=500px baseline JPEG for the album, generated once and cached."""
-    out = ART_DIR / f"{album_id}.jpg"
+def album_art(album_id: int, size: int | None = None) -> Path | None:
+    """Returns a <=ART_SIZE baseline JPEG for the album, generated once per size and cached.
+    ART_SIZE 0 means no cover art at all."""
+    size = config.ART_SIZE if size is None else size
+    if size <= 0:
+        return None
+    out = ART_DIR / f"{album_id}_{size}.jpg"
     if out.exists():
         return out
     c = db.conn()
@@ -83,7 +87,7 @@ def album_art(album_id: int) -> Path | None:
     try:
         img = Image.open(io.BytesIO(data))
         img = img.convert("RGB")
-        img.thumbnail((config.ART_SIZE, config.ART_SIZE), Image.LANCZOS)
+        img.thumbnail((size, size), Image.LANCZOS)
         with _art_lock:
             ART_DIR.mkdir(parents=True, exist_ok=True)
             tmp = out.with_suffix(".tmp")
@@ -149,7 +153,7 @@ def ensure(track_id: int) -> Path | None:
         if not t:
             return None
         out = mp3_path(track_id)
-        enc = f"cbr{config.BITRATE}"
+        enc = f"cbr{config.BITRATE}-art{config.ART_SIZE}"
         row = c.execute("SELECT src_mtime, enc FROM cache WHERE track_id=?", (track_id,)).fetchone()
         if row and row["src_mtime"] == t["mtime"] and row["enc"] == enc and out.exists():
             c.execute("UPDATE cache SET last_used=? WHERE track_id=?", (time.time(), track_id))
