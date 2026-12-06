@@ -60,7 +60,11 @@
     sel = await api.post(`/api/kids/${kid.id}/selection`, body);
     manifest = await api.get(`/api/kids/${kid.id}/manifest`);
   }
-  const toggleAlbum = (id) => change(selAlbums.has(id) ? { remove_albums: [id] } : { add_albums: [id] });
+  function removeAll() {
+    if (confirm(`Take everything off ${kid.name}'s card?`))
+      return change({ remove_albums: [...sel.albums], remove_tracks: [...sel.tracks] });
+  }
+  const toggleAlbum =(id) => change(selAlbums.has(id) ? { remove_albums: [id] } : { add_albums: [id] });
   function toggleTrack(album, tr) {
     if (selAlbums.has(album.id)) {
       // album was fully picked: switch to picking every other track
@@ -238,7 +242,8 @@
   {:else}
     <main>
       <h2>On my card: {trackCount} songs, {readyCount} ready</h2>
-      {#if trackCount === 0}<p>Nothing picked yet. Go to Music and tap + on an album.</p>{/if}
+      {#if trackCount === 0}<p>Nothing picked yet. Go to Music and tap + on an album.</p>
+      {:else}<button class="link" onclick={removeAll}>Remove everything</button>{/if}
       <ul class="cardlist">
         {#each manifest.files.filter((f) => !f.art) as f (f.dest)}
           <li>
