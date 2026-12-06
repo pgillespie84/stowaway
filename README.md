@@ -56,7 +56,7 @@ The image `ghcr.io/pgillespie84/stowaway` is built by GitHub Actions on every pu
 ## Settings
 | Variable | Default | |
 |---|---|---|
-| `STOWAWAY_LAME_Q` | 2 | MP3 VBR level (0 best … 6 smallest) |
+| `STOWAWAY_BITRATE` | 192 | MP3 constant bitrate in kbps (128, 160, 192, 256, 320). Always CBR, since basic players often skip VBR files |
 | `STOWAWAY_ART_SIZE` | 500 | max cover size in px |
 | `STOWAWAY_CACHE_CAP_GB` | 100 | MP3 cache size; oldest unselected songs are removed first |
 | `STOWAWAY_WORKERS` | 4 | parallel conversions |
@@ -64,7 +64,7 @@ The image `ghcr.io/pgillespie84/stowaway` is built by GitHub Actions on every pu
 | `TZ` | UTC | timezone |
 | `PUID` / `PGID` / `UMASK` | 99 / 100 / 000 | file ownership in `/config` |
 
-In `.env` for Compose, the `STOWAWAY_` prefix is dropped (for example `LAME_Q`), and `TS_AUTHKEY` / `TS_HOSTNAME` configure the Tailscale sidecar.
+In `.env` for Compose, the `STOWAWAY_` prefix is dropped (for example `BITRATE`), and `TS_AUTHKEY` / `TS_HOSTNAME` configure the Tailscale sidecar.
 
 ## Developing
 ```sh

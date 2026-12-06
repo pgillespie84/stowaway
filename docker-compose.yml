@@ -28,7 +28,7 @@ services:
       - ${APPDATA_PATH:-/mnt/user/appdata/stowaway}:/config
     environment:
       - STOWAWAY_CACHE_CAP_GB=${CACHE_CAP_GB:-100}
-      - STOWAWAY_LAME_Q=${LAME_Q:-2}
+      - STOWAWAY_BITRATE=${BITRATE:-192}
       - STOWAWAY_ART_SIZE=${ART_SIZE:-500}
       - STOWAWAY_WORKERS=${WORKERS:-4}
       - STOWAWAY_RESCAN_HOUR=${RESCAN_HOUR:-3}

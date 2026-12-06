@@ -1,9 +1,10 @@
 """MP3s a basic player can read: ID3v2.3, embedded small baseline JPEG, sensible tags."""
 import io
 import os
+import subprocess
 
 from mutagen.id3 import ID3
-from mutagen.mp3 import MP3
+from mutagen.mp3 import MP3, BitrateMode
 from PIL import Image
 
 from conftest import MUSIC, jpeg, make_track
@@ -87,3 +88,39 @@ def test_eviction_removes_unselected_tracks_first(scan, monkeypatch):
     left = [r[0] for r in c.execute("SELECT track_id FROM cache")]
     assert left == [ids[0]]
     assert transcoder.mp3_path(ids[0]).exists() and not transcoder.mp3_path(ids[1]).exists()
+
+
+# Basic players often skip VBR files, so everything on the card must be constant bitrate.
+
+def test_flac_is_encoded_as_cbr_at_the_configured_bitrate(scan):
+    p = make_track("F/Fun/Some Nights (2012)/01 - x.flac")
+    scan()
+    info = MP3(transcoder.ensure(track_id(p))).info
+    assert info.bitrate_mode == BitrateMode.CBR
+    assert round(info.bitrate / 1000) == config.BITRATE
+
+
+def test_vbr_mp3_source_is_reencoded_as_cbr(scan):
+    p = make_track("G/Gotye/Making Mirrors (2011)/01 - x.mp3")  # the fixture MP3 is VBR
+    assert MP3(p).info.bitrate_mode != BitrateMode.CBR
+    scan()
+    info = MP3(transcoder.ensure(track_id(p))).info
+    assert info.bitrate_mode == BitrateMode.CBR and round(info.bitrate / 1000) == config.BITRATE
+
+
+def test_cbr_mp3_source_is_copied_without_reencoding(scan):
+    p = MUSIC / "H/Hozier/Hozier (2014)/01 - x.mp3"
+    p.parent.mkdir(parents=True)
+    subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-f", "lavfi", "-i", "sine=f=440:d=1",
+                    "-c:a", "libmp3lame", "-b:a", "320k", str(p)], check=True)
+    scan()
+    assert round(MP3(transcoder.ensure(track_id(p))).info.bitrate / 1000) == 320
+
+
+def test_cache_made_with_old_settings_is_redone(scan, monkeypatch):
+    p = make_track("I/Imagine Dragons/Evolve (2017)/01 - x.flac")
+    scan()
+    tid = track_id(p)
+    transcoder.ensure(tid)
+    monkeypatch.setattr(config, "BITRATE", 128)
+    assert round(MP3(transcoder.ensure(tid)).info.bitrate / 1000) == 128

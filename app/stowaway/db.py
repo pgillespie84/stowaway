@@ -28,7 +28,8 @@ CREATE TABLE IF NOT EXISTS cache (
     track_id INTEGER PRIMARY KEY REFERENCES tracks(id) ON DELETE CASCADE,
     src_mtime REAL NOT NULL,
     size INTEGER NOT NULL,
-    last_used REAL NOT NULL
+    last_used REAL NOT NULL,
+    enc TEXT
 );
 CREATE TABLE IF NOT EXISTS kids (
     id INTEGER PRIMARY KEY,
@@ -81,4 +82,7 @@ def tx():
 
 def init():
     conn().executescript(SCHEMA)
+    cols = [r[1] for r in conn().execute("PRAGMA table_info(cache)")]
+    if "enc" not in cols:  # caches from before CBR: re-encode on next use
+        conn().execute("ALTER TABLE cache ADD COLUMN enc TEXT")
     conn().commit()
