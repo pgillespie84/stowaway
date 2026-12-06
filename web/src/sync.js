@@ -28,6 +28,15 @@ async function dirFor(root, path, create) {
   return [d, parts.at(-1)];
 }
 
+async function sizeOnCard(root, path) {
+  try {
+    const [d, name] = await dirFor(root, path, false);
+    return (await (await d.getFileHandle(name)).getFile()).size;
+  } catch {
+    return null;
+  }
+}
+
 export async function pickCard() {
   return window.showDirectoryPicker({ id: 'stowaway-card', mode: 'readwrite' });
 }
@@ -36,11 +45,15 @@ export async function pickCard() {
 export async function plan(root, kid, manifest) {
   const marker = (await readMarker(root)) ?? { files: {} };
   const want = new Map(manifest.files.map((f) => [f.dest, f]));
-  const add = manifest.files.filter((f) => {
+  const add = [];
+  for (const f of manifest.files) {
     const had = marker.files[f.dest];
-    if (had === undefined) return true;
-    return f.ready && !f.art && had !== f.size; // re-copy if the cached MP3 changed
-  });
+    if (had === undefined) { add.push(f); continue; }
+    if (f.ready && !f.art && had !== f.size) { add.push(f); continue; } // re-copy if the cached MP3 changed
+    // the marker can outlive the files (card wiped or files deleted by hand): check they're really there
+    const onCard = await sizeOnCard(root, f.dest);
+    if (onCard !== had) { delete marker.files[f.dest]; add.push(f); }
+  }
   const remove = Object.keys(marker.files).filter((d) => !want.has(d));
   return { marker, add, remove, otherKid: marker.kid_id && marker.kid_id !== kid.id ? marker.kid_name : null };
 }

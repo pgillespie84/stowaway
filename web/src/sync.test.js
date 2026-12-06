@@ -58,6 +58,17 @@ describe('card sync', () => {
     expect([p.add.length, p.remove.length]).toEqual([0, 0]);
   });
 
+  it('re-copies files the marker lists but the card no longer has', async () => {
+    const card = new FakeDir();
+    await sync(card, kid, gold());
+    const [d] = [card.children.get('Abba').children.get('Gold (1992)')];
+    await d.removeEntry('01 - A.mp3'); // e.g. card wiped or files deleted by hand, marker left behind
+    const p = await plan(card, kid, { files: gold() });
+    expect(p.add.map((f) => f.dest)).toEqual(['Abba/Gold (1992)/01 - A.mp3']);
+    await run(card, kid, p, () => {});
+    expect(card.read('Abba/Gold (1992)/01 - A.mp3')).toBe('mp3-Abba/Gold (1992)/01 - A.mp3');
+  });
+
   it('removes deselected albums and their empty folders', async () => {
     const card = new FakeDir();
     await sync(card, kid, [...gold(), ...odelay()]);

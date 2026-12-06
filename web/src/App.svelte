@@ -219,6 +219,7 @@
     <main>
       <div class="searchbar" style="top:{topH}px">
         <input class="search" placeholder="Search artists, albums, songs…" bind:value={q} oninput={onSearch} />
+        {#if trackCount > 0}<button class="link" onclick={removeAll}>Remove everything</button>{/if}
       </div>
       <div class="grid">
         {#each albums as a, i (a.id)}
