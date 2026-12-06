@@ -13,6 +13,7 @@
   let view = $state('library'); // library | card | admin
   let albums = $state([]);
   let q = $state('');
+  let topH = $state(0); // kid header height, so the search bar can stick right below it
   let sel = $state({ albums: [], tracks: [] });
   let manifest = $state({ files: [] });
   let open = $state(null); // album detail
@@ -197,7 +198,7 @@
     {/if}
   </main>
 {:else}
-  <header class="top" style="--c:{kid.color}">
+  <header class="top" style="--c:{kid.color}" bind:offsetHeight={topH}>
     <button class="who" onclick={() => (kid = null)}><span class="avatar">{kid.name[0]}</span>{kid.name}</button>
     <nav>
       <button class:on={view === 'library'} onclick={() => (view = 'library')}>Music</button>
@@ -216,7 +217,9 @@
 
   {#if view === 'library'}
     <main>
-      <input class="search" placeholder="Search artists, albums, songs…" bind:value={q} oninput={onSearch} />
+      <div class="searchbar" style="top:{topH}px">
+        <input class="search" placeholder="Search artists, albums, songs…" bind:value={q} oninput={onSearch} />
+      </div>
       <div class="grid">
         {#each albums as a, i (a.id)}
           {#if i === 0 || albums[i - 1].albumartist !== a.albumartist}
