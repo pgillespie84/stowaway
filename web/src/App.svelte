@@ -1,4 +1,10 @@
 <script>
+  async function clearCache() {
+    if (!confirm('Delete all converted MP3s? Songs the kids picked will convert again in the background.')) return;
+    const r = await api.post('/api/admin/clear-cache');
+    alert(`Cleared ${r.removed} songs (${(r.freed_bytes / 1024 ** 3).toFixed(1)} GB).`);
+  }
+
   import { api } from './api.js';
   import * as sync from './sync.js';
 
@@ -149,6 +155,7 @@
         {#if status.scan.running}<p>Scanning {status.scan.scanned} / {status.scan.total}…</p>{/if}
         {#if status.scan.error}<p class="err">Last scan failed: {status.scan.error}</p>{/if}
         <button onclick={() => api.post('/api/admin/rescan')} disabled={status.scan.running}>Rescan now</button>
+        <button onclick={clearCache}>Clear cache</button>
       </section>
     {/if}
     <section class="card">

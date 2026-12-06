@@ -12,6 +12,7 @@ from pathlib import Path
 from mutagen import File as MFile
 from mutagen.flac import FLAC
 from mutagen.id3 import APIC, ID3, TALB, TCON, TDRC, TIT2, TPE1, TPE2, TPOS, TRCK, ID3NoHeaderError
+from mutagen.mp3 import MP3, BitrateMode
 from mutagen.mp4 import MP4
 from PIL import Image
 
@@ -126,6 +127,16 @@ def _tag(dest: Path, t, art: Path | None):
     tags.save(dest, v2_version=3, v1=0)
 
 
+def _is_cbr_mp3(path: str) -> bool:
+    """A constant-bitrate MP3 source can be copied as-is; anything else is encoded."""
+    if not path.lower().endswith(".mp3"):
+        return False
+    try:
+        return MP3(path).info.bitrate_mode == BitrateMode.CBR
+    except Exception:
+        return False
+
+
 def ensure(track_id: int) -> Path | None:
     """Makes sure the MP3 for a track is in the cache and returns its path."""
     with _lock_for(track_id):
@@ -138,8 +149,9 @@ def ensure(track_id: int) -> Path | None:
         if not t:
             return None
         out = mp3_path(track_id)
-        row = c.execute("SELECT src_mtime FROM cache WHERE track_id=?", (track_id,)).fetchone()
-        if row and row["src_mtime"] == t["mtime"] and out.exists():
+        enc = f"cbr{config.BITRATE}"
+        row = c.execute("SELECT src_mtime, enc FROM cache WHERE track_id=?", (track_id,)).fetchone()
+        if row and row["src_mtime"] == t["mtime"] and row["enc"] == enc and out.exists():
             c.execute("UPDATE cache SET last_used=? WHERE track_id=?", (time.time(), track_id))
             c.commit()
             return out
@@ -149,19 +161,19 @@ def ensure(track_id: int) -> Path | None:
             MP3_DIR.mkdir(parents=True, exist_ok=True)
             TMP_DIR.mkdir(parents=True, exist_ok=True)
             tmp = TMP_DIR / f"{track_id}.{threading.get_ident()}.mp3"
-            if t["path"].lower().endswith(".mp3"):
+            if _is_cbr_mp3(t["path"]):
                 shutil.copyfile(t["path"], tmp)
             else:
                 cmd = ["ffmpeg", "-nostdin", "-v", "error", "-y", "-i", t["path"], "-map", "0:a:0",
-                       "-map_metadata", "-1", "-codec:a", "libmp3lame", "-q:a", config.LAME_Q, str(tmp)]
+                       "-map_metadata", "-1", "-codec:a", "libmp3lame", "-b:a", f"{config.BITRATE}k", str(tmp)]
                 r = subprocess.run(cmd, capture_output=True, text=True)
                 if r.returncode != 0:
                     raise RuntimeError(r.stderr.strip()[-500:])
             _tag(tmp, t, album_art(t["aid"]))
             os.replace(tmp, out)
             c.execute(
-                "INSERT OR REPLACE INTO cache(track_id, src_mtime, size, last_used) VALUES (?,?,?,?)",
-                (track_id, t["mtime"], out.stat().st_size, time.time()),
+                "INSERT OR REPLACE INTO cache(track_id, src_mtime, size, last_used, enc) VALUES (?,?,?,?,?)",
+                (track_id, t["mtime"], out.stat().st_size, time.time(), enc),
             )
             c.commit()
             state["failed"].pop(track_id, None)
@@ -222,6 +234,18 @@ def evict():
         c.execute("DELETE FROM cache WHERE track_id=?", (r["track_id"],))
         total -= r["size"]
     c.commit()
+
+
+def clear() -> dict:
+    """Empties the cache (MP3s and resized art). Returns how many tracks and bytes were removed."""
+    c = db.conn()
+    removed, freed = c.execute("SELECT COUNT(*), COALESCE(SUM(size),0) FROM cache").fetchone()
+    c.execute("DELETE FROM cache")
+    c.commit()
+    for d in (MP3_DIR, ART_DIR):
+        shutil.rmtree(d, ignore_errors=True)
+    state["failed"].clear()
+    return {"removed": removed, "freed_bytes": freed}
 
 
 def start():

@@ -216,7 +216,7 @@ def manifest(kid_id: int):
             dest = f"{d}/{name[:-4]} ({i}).mp3"
             i += 1
         used.add(dest.lower())
-        est = int((r["duration"] or 240) * config.EST_KBPS * 1000 / 8)
+        est = int((r["duration"] or 240) * config.BITRATE * 1000 / 8)
         files.append({
             "dest": dest, "url": f"/api/tracks/{r['id']}.mp3", "track_id": r["id"],
             "size": r["cached_size"] or est, "ready": r["cached_size"] is not None,
@@ -263,6 +263,13 @@ def set_hidden(kid_id: int, h: HiddenChange):
 def rescan():
     scanner.scan_async()
     return {"ok": True}
+
+
+@app.post("/api/admin/clear-cache")
+def clear_cache():
+    r = transcoder.clear()
+    transcoder.enqueue([row[0] for row in db.conn().execute(_SELECTED_ALL)])  # cards stay ready
+    return r
 
 
 @app.get("/api/status")

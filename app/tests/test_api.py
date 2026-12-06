@@ -125,3 +125,20 @@ def test_static_files_are_served_but_cannot_escape_the_folder(tmp_path, monkeypa
         assert c.get("/favicon.ico").content == b"ICO"
         assert c.get("/some/page").text == "APP"
         assert c.get("/..%2F..%2Fconftest.py").text == "APP"
+
+
+def test_grown_ups_can_clear_the_cache(client, scan):
+    from stowaway import transcoder
+    library(scan)
+    k = kid(client)
+    client.post(f"/api/kids/{k}/selection", json={"add_albums": [album_id(client, "Odelay")]})
+    f = next(f for f in client.get(f"/api/kids/{k}/manifest").json()["files"] if f["dest"].endswith(".mp3"))
+    client.get(f["url"])
+    assert client.get("/api/status").json()["cache_gb"] >= 0 and any(transcoder.MP3_DIR.iterdir())
+
+    r = client.post("/api/admin/clear-cache").json()
+    assert r["removed"] == 1 and r["freed_bytes"] > 0
+    assert not any(transcoder.MP3_DIR.glob("*.mp3"))
+    f2 = next(x for x in client.get(f"/api/kids/{k}/manifest").json()["files"] if x["dest"] == f["dest"])
+    assert f2["ready"] is False
+    assert transcoder.queued() >= 1  # selected tracks are queued to convert again
