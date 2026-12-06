@@ -34,10 +34,10 @@ def test_flac_becomes_id3v23_mp3_with_tags_and_small_art(scan):
 
 def test_cover_file_in_folder_is_used_when_nothing_embedded(scan):
     p = make_track("B/Beck/Odelay (1996)/01 - x.flac")
-    (MUSIC / "B/Beck/Odelay (1996)/cover.jpg").write_bytes(jpeg(300, (0, 0, 255)))
+    (MUSIC / "B/Beck/Odelay (1996)/cover.jpg").write_bytes(jpeg(200, (0, 0, 255)))
     scan()
     t = ID3(transcoder.ensure(track_id(p)))
-    assert Image.open(io.BytesIO(t.getall("APIC")[0].data)).size == (300, 300)
+    assert Image.open(io.BytesIO(t.getall("APIC")[0].data)).size == (200, 200)
 
 
 def test_mp3_source_is_copied_and_retagged_as_v23(scan):
@@ -124,3 +124,30 @@ def test_cache_made_with_old_settings_is_redone(scan, monkeypatch):
     transcoder.ensure(tid)
     monkeypatch.setattr(config, "BITRATE", 128)
     assert round(MP3(transcoder.ensure(tid)).info.bitrate / 1000) == 128
+
+
+# Small players (about 1.8" screens) choke on big embedded covers, so keep them small.
+
+def test_default_cover_is_small_enough_for_tiny_players(scan):
+    assert config.ART_SIZE <= 240
+    p = make_track("J/Jewel/Pieces (1995)/01 - x.flac", cover=jpeg(1500))
+    scan()
+    apic = ID3(transcoder.ensure(track_id(p))).getall("APIC")[0]
+    assert max(Image.open(io.BytesIO(apic.data)).size) <= 240 and len(apic.data) < 30_000
+
+
+def test_changing_cover_size_redoes_cached_files(scan, monkeypatch):
+    p = make_track("K/Keane/Hopes (2004)/01 - x.flac", cover=jpeg(1000))
+    scan()
+    tid = track_id(p)
+    transcoder.ensure(tid)
+    monkeypatch.setattr(config, "ART_SIZE", 100)
+    apic = ID3(transcoder.ensure(tid)).getall("APIC")[0]
+    assert Image.open(io.BytesIO(apic.data)).size == (100, 100)
+
+
+def test_cover_size_zero_embeds_no_art(scan, monkeypatch):
+    monkeypatch.setattr(config, "ART_SIZE", 0)
+    p = make_track("L/Lorde/Melodrama (2017)/01 - x.flac", cover=jpeg(800))
+    scan()
+    assert ID3(transcoder.ensure(track_id(p))).getall("APIC") == []

@@ -13,7 +13,7 @@ STATIC_DIR = Path(os.environ.get("STOWAWAY_STATIC", str(Path(__file__).parent / 
 
 # Constant-bitrate MP3 (kbps). Basic players often skip VBR files, so everything is CBR.
 BITRATE = int(os.environ.get("STOWAWAY_BITRATE", "192"))
-ART_SIZE = int(os.environ.get("STOWAWAY_ART_SIZE", "500"))
+ART_SIZE = int(os.environ.get("STOWAWAY_ART_SIZE", "240"))
 
 AUDIO_EXTS = {".flac", ".mp3", ".m4a", ".aif", ".aiff", ".wav"}
 ART_NAMES = ["cover", "folder", "front", "album", "albumart"]

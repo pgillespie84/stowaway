@@ -142,3 +142,17 @@ def test_grown_ups_can_clear_the_cache(client, scan):
     f2 = next(x for x in client.get(f"/api/kids/{k}/manifest").json()["files"] if x["dest"] == f["dest"])
     assert f2["ready"] is False
     assert transcoder.queued() >= 1  # selected tracks are queued to convert again
+
+
+def test_cover_size_zero_leaves_folder_jpg_off_the_card_but_keeps_app_thumbnails(client, scan, monkeypatch):
+    from conftest import MUSIC, jpeg
+    from stowaway import config
+    (MUSIC / "B/Beck/Odelay (1996)").mkdir(parents=True)
+    (MUSIC / "B/Beck/Odelay (1996)/cover.jpg").write_bytes(jpeg(400))
+    library(scan)
+    monkeypatch.setattr(config, "ART_SIZE", 0)
+    k = kid(client)
+    aid = album_id(client, "Odelay")
+    client.post(f"/api/kids/{k}/selection", json={"add_albums": [aid]})
+    assert not any(d.endswith("folder.jpg") for d in dests(client, k))
+    assert client.get(f"/api/art/{aid}").status_code == 200

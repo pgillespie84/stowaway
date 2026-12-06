@@ -57,7 +57,7 @@ The image `ghcr.io/pgillespie84/stowaway` is built by GitHub Actions on every pu
 | Variable | Default | |
 |---|---|---|
 | `STOWAWAY_BITRATE` | 192 | MP3 constant bitrate in kbps (128, 160, 192, 256, 320). Always CBR, since basic players often skip VBR files |
-| `STOWAWAY_ART_SIZE` | 500 | max cover size in px |
+| `STOWAWAY_ART_SIZE` | 240 | max cover size in px; 0 = no cover art. Changing it re-tags songs on the next sync |
 | `STOWAWAY_CACHE_CAP_GB` | 100 | MP3 cache size; oldest unselected songs are removed first |
 | `STOWAWAY_WORKERS` | 4 | parallel conversions |
 | `STOWAWAY_RESCAN_HOUR` | 3 | nightly rescan hour |
